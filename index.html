@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>디지털 증거능력 검증 & XAI(ELA·Diff) 분석기</title>
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --navy: #14213d;
+      --accent: #2563eb;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 18px 24px 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    header p { margin: 4px 0 14px; font-size: 13px; color: #cbd5e1; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .tab-btn {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: #60a5fa;
+    }
+    .container { max-width: 1120px; margin: 22px auto; padding: 0 16px 48px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .dropzone {
+      border: 2px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 20px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #f8fafc;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: #eff6ff; }
+    .dropzone input { display: none; }
+    .dropzone .title { font-weight: 600; font-size: 14px; color: var(--navy); }
+    .dropzone .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .preview-thumb {
+      margin-top: 12px;
+      max-height: 170px;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+    .badge.danger { background: var(--danger-bg); color: var(--danger); }
+    .badge.neutral { background: #e2e8f0; color: #475569; }
+    .hash-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 6px;
+      word-break: break-all;
+      margin-top: 6px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .ela-stage {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+    }
+    .ela-stage canvas, .ela-stage img { display: block; width: 100%; height: auto; }
+    .overlay-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .controls label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .stat-box .num { font-size: 18px; font-weight: 700; color: var(--navy); }
+    .stat-box .lbl { font-size: 11px; color: var(--muted); }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .checklist label:last-child { border-bottom: none; }
+    .verdict-box { margin-top: 14px; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn.secondary { background: #475569; }
+    .btn.ok { background: var(--ok); }
+    .btn.danger { background: var(--danger); }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+    .input-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .input-row input, .input-row select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .blackbox-card {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .q-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fcfdff;
+    }
+    .choice-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .choice-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .choice-btn:hover { border-color: var(--accent); background: #eff6ff; }
+    .choice-btn.selected { border-color: var(--accent); background: var(--accent); color: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>디지털 증거능력 검증 & XAI(ELA·Diff) 분석기</h1>
+    <p>형사소송법 제313조 · 대법원 동일성/무결성/신뢰성 요건 및 수집 전 위변조 탐지 연구 도구</p>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('forensic', this)">1. 포렌식 검증기 (트랙 A)</button>
+      <button class="tab-btn" onclick="switchTab('blind', this)">2. A/B 블라인드 테스트 (트랙 B)</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- ================= TAB 1: 트랙 A 포렌식 검증기 ================= -->
+    <div id="tab-forensic" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1. 기준 원본 이미지 <span id="origStatus" class="badge neutral">대기 중</span></h2>
+          <div class="dropzone" id="origDrop">
+            <input type="file" id="origInput" accept="image/*" />
+            <div class="title">원본 이미지를 클릭하거나 드래그하세요</div>
+            <div class="sub">예: 01_원본_가족.jpeg</div>
+            <img id="origPreview" class="preview-thumb" alt="원본 미리보기" />
+          </div>
+          <div id="origHashBox" class="hash-box" style="display:none;"></div>
+        </div>
+
+        <div class="card">
+          <h2>2. 검증 대상 이미지 <span id="targStatus" class="badge neutral">대기 중</span></h2>
+          <div class="dropzone" id="targDrop">
+            <input type="file" id="targInput" accept="image/*" />
+            <div class="title">검증할 이미지를 클릭하거나 드래그하세요</div>
+            <div class="sub">예: 카톡 압축본 또는 AI 편집본</div>
+            <img id="targPreview" class="preview-thumb" alt="대상 미리보기" />
+          </div>
+          <div id="targHashBox" class="hash-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- 해시 및 메타데이터 -->
+      <div class="card">
+        <h2>
+          SHA-256 무결성 및 EXIF 메타데이터 비교
+          <span id="hashCompareBadge" class="badge neutral">파일 2개 업로드 필요</span>
+        </h2>
+        <div id="metaAlert" style="margin-bottom:10px; font-size:13px;"></div>
+        <table>
+          <thead>
+            <tr><th style="width:26%;">항목</th><th>기준 원본</th><th>검증 대상</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>파일명</th><td id="mOrigName">-</td><td id="mTargName">-</td></tr>
+            <tr><th>파일 크기</th><td id="mOrigSize">-</td><td id="mTargSize">-</td></tr>
+            <tr><th>해상도</th><td id="mOrigRes">-</td><td id="mTargRes">-</td></tr>
+            <tr><th>촬영 기기</th><td id="mOrigDevice">-</td><td id="mTargDevice">-</td></tr>
+            <tr><th>촬영 일시</th><td id="mOrigDate">-</td><td id="mTargDate">-</td></tr>
+            <tr><th>소프트웨어/편집 흔적</th><td id="mOrigSoft">-</td><td id="mTargSoft">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Diff 히트맵 -->
+      <div class="card">
+        <h2>
+          원본-대상 직접 비교: Diff(픽셀 차분) 히트맵
+          <span id="diffBadge" class="badge neutral">파일 2개 업로드 필요</span>
+        </h2>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">
+          전체 재렌더링 AI 편집본처럼 ELA만으로는 잡기 어려운 변조를 찾아내기 위해, 기준 원본과 검증 대상의 픽셀 차이를 직접 대조합니다. 임계값 이상 달라진 부위만 빨간색으로 강조됩니다.
+        </p>
+        <div class="controls">
+          <label>
+            변화 감지 임계값 (Threshold): <span id="diffThreshVal">22</span>
+            <input type="range" id="diffThreshRange" min="5" max="60" value="22" />
+          </label>
+          <label>
+            Diff 겹쳐보기 투명도: <span id="diffOpacityVal">85</span>%
+            <input type="range" id="diffOpacityRange" min="0" max="100" value="85" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div style="font-size:12px; font-weight:600; margin-bottom:6px; text-align:center;">기준 원본</div>
+            <div class="ela-stage"><img id="diffBaseImg" alt="" /></div>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:600; margin-bottom:6px; text-align:center;">Diff 히트맵 (빨간색 = 원본과 달라진 영역)</div>
+            <div class="ela-stage">
+              <img id="diffUnderlayImg" alt="" />
+              <canvas id="diffCanvasOverlay" class="overlay-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="num" id="diffMean">-</div>
+            <div class="lbl">전체 평균 픽셀 차이</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="diffAreaPct">-</div>
+            <div class="lbl">임계값 초과 변형 면적</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="diffMaxVal">-</div>
+            <div class="lbl">최대 픽셀 차이 (0~255)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ELA 히트맵 -->
+      <div class="card">
+        <h2>
+          XAI 시각적 근거: 단독 ELA(오류 수준 분석) 히트맵
+          <span id="elaBadge" class="badge neutral">검증 대상 대기 중</span>
+        </h2>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">
+          원본 없이 검증 대상 파일 하나만 있을 때 JPEG 90% 재압축 오차를 분석합니다.
+        </p>
+        <div class="controls">
+          <label>
+            오차 증폭 배율: <span id="scaleVal">15</span>x
+            <input type="range" id="scaleRange" min="5" max="35" value="15" />
+          </label>
+          <label>
+            ELA 겹쳐보기 투명도: <span id="opacityVal">100</span>%
+            <input type="range" id="opacityRange" min="0" max="100" value="100" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div style="font-size:12px; font-weight:600; margin-bottom:6px; text-align:center;">검증 대상 원본</div>
+            <div class="ela-stage"><img id="elaBaseImg" alt="" /></div>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:600; margin-bottom:6px; text-align:center;">ELA 히트맵</div>
+            <div class="ela-stage">
+              <img id="elaUnderlayImg" alt="" />
+              <canvas id="elaCanvasOverlay" class="overlay-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="num" id="statMean">-</div>
+            <div class="lbl">전체 평균 오차</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statMaxBlock">-</div>
+            <div class="lbl">국소 영역 최대 오차 (16×16)</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="statRatio">-</div>
+            <div class="lbl">국소 집중도 (최대/평균 비율)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 형사소송법 체크리스트 -->
+      <div class="card">
+        <h2>형사소송법 증거능력 체크리스트 (판례 기준 매핑)</h2>
+        <div class="checklist">
+          <label><input type="checkbox" id="chkHash" /> [동일성·무결성] 기준 원본과 검증 대상의 SHA-256 해시값이 일치함 (자동 판정)</label>
+          <label><input type="checkbox" id="chkMeta" /> [신뢰성·출처] EXIF 메타데이터가 보존되어 있으며 편집 소프트웨어 흔적이 없음 (자동 판정)</label>
+          <label><input type="checkbox" id="chkProcess" onchange="updateVerdict()" /> [적법절차] 압수·수색 및 복제 과정에서 피압수자·변호인의 참여권이 보장됨 (대법원 2017도13263)</label>
+          <label><input type="checkbox" id="chk313" onchange="updateVerdict()" /> [진정성립] 형사소송법 제313조에 따라 작성자 진술 또는 과학적 분석(ELA·Diff 대조)으로 조작 없음이 입증됨</label>
+        </div>
+        <div id="verdictBox" class="verdict-box" style="background:#f1f5f9; color:var(--muted);">
+          파일을 업로드하고 체크리스트를 확인하면 증거능력 판정 요약이 표시됩니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: 트랙 B 블라인드 테스트 ================= -->
+    <div id="tab-blind" class="tab-panel">
+      <!-- 1. 연구자 문항 등록 -->
+      <div class="card">
+        <h2>
+          1단계 (연구자 설정): 실험 문항 등록하기
+          <span id="qCountBadge" class="badge neutral">등록된 문항 0개</span>
+        </h2>
+        <p style="font-size:13px; color:var(--muted); margin-top:0;">
+          친구들에게 보여줄 사진 세트를 등록하세요. (새로고침하지 않는 한 유지되며, 한 번 등록해 두면 친구들이 연속해서 풀 수 있습니다.)
+        </p>
+        <div class="input-row">
+          <input type="text" id="qTitle" placeholder="문항 이름 (예: 영수증 증거 #1)" style="flex:1; min-width:160px;" />
+          <select id="qAnswer">
+            <option value="forged">정답: AI로 내용 조작됨(위조)</option>
+            <option value="benign">정답: 원본 그대로 / 단순 압축(무해)</option>
+          </select>
+          <input type="number" id="qFakeScore" value="78" min="1" max="99" style="width:90px;" title="A그룹에 보여줄 AI 의심 점수(%)" />
+          <span style="font-size:12px; color:var(--muted);">% (A그룹용 AI 점수)</span>
+        </div>
+        <div class="input-row">
+          <label style="font-size:12px; font-weight:600;">기준 원본: <input type="file" id="qOrigFile" accept="image/*" /></label>
+          <label style="font-size:12px; font-weight:600;">제시 이미지: <input type="file" id="qTargFile" accept="image/*" /></label>
+          <button class="btn" onclick="addQuestion()">+ 문항 추가</button>
+          <button class="btn danger sm" onclick="clearQuestions()">문항 전체 초기화</button>
+        </div>
+        <div id="qListSummary" style="font-size:12px; color:var(--muted);"></div>
+      </div>
+
+      <!-- 2. 참가자 테스트 실행 -->
+      <div class="card">
+        <h2>2단계 (참가자 테스트): A/B 블라인드 평가 진행</h2>
+        <div class="input-row">
+          <input type="text" id="pName" placeholder="참가자 이름 또는 번호 (예: 학생1)" />
+          <select id="pGroup">
+            <option value="A">A그룹 (블랙박스: AI 확률 점수만 제시)</option>
+            <option value="B">B그룹 (XAI: Diff 히트맵 + 근거 제시)</option>
+          </select>
+          <button class="btn ok" onclick="startTest()">테스트 시작</button>
+        </div>
+
+        <div id="testArea" style="display:none; margin-top:16px;"></div>
+      </div>
+
+      <!-- 3. 결과 통계 및 CSV 다운로드 -->
+      <div class="card">
+        <h2>
+          3단계 (실험 결과 집계 & 저장)
+          <button class="btn secondary sm" onclick="downloadCSV()">엑셀용 CSV 다운로드</button>
+        </h2>
+        <div class="stat-row" style="margin-bottom:14px;">
+          <div class="stat-box">
+            <div class="num" id="resCount">0건</div>
+            <div class="lbl">누적 응답 수 (문항 기준)</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="resGroupA">-</div>
+            <div class="lbl">A그룹 정답률 / 평균 확신도</div>
+          </div>
+          <div class="stat-box">
+            <div class="num" id="resGroupB">-</div>
+            <div class="lbl">B그룹 정답률 / 평균 확신도</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>참가자</th><th>그룹</th><th>문항</th><th>정답</th><th>참가자 선택</th><th>정오</th><th>증거채택</th><th>확신도(1~5)</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 공통 탭 & 유틸 =================
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+    }
+
+    function sha256Fallback(bytes) {
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const l = bytes.length;
+      const bitLen = l * 8;
+      const paddedLen = Math.ceil((l + 9) / 64) * 64;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(bytes);
+      buf[l] = 0x80;
+      const dv = new DataView(buf.buffer);
+      dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+      dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+      const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+      const W = new Uint32Array(64);
+      for (let i = 0; i < paddedLen; i += 64) {
+        for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4, false);
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr(7, W[t-15]) ^ rotr(18, W[t-15]) ^ (W[t-15] >>> 3);
+          const s1 = rotr(17, W[t-2]) ^ rotr(19, W[t-2]) ^ (W[t-2] >>> 10);
+          W[t] = (W[t-16] + s0 + W[t-7] + s1) >>> 0;
+        }
+        let [a,b,c,d,e,f,g,h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+          const ch = (e & f) ^ ((~e) & g);
+          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+      }
+      return H.map(x => x.toString(16).padStart(8, '0')).join('');
+    }
+
+    async function computeSHA256(file) {
+      const buffer = await file.arrayBuffer();
+      if (window.crypto && window.crypto.subtle) {
+        const hashBuf = await crypto.subtle.digest('SHA-256', buffer);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      return sha256Fallback(new Uint8Array(buffer));
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    async function parseImageInfo(file) {
+      const hash = await computeSHA256(file);
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = rej;
+        i.src = url;
+      });
+      let exif = null;
+      if (typeof exifr !== 'undefined') {
+        try { exif = await exifr.parse(file); } catch (e) { exif = null; }
+      }
+      return { file, hash, url, img, width: img.naturalWidth, height: img.naturalHeight, exif };
+    }
+
+    // ================= 트랙 A: 포렌식 검증기 =================
+    const state = { orig: null, targ: null };
+
+    function setupDropzone(dropId, inputId, role) {
+      const drop = document.getElementById(dropId);
+      const input = document.getElementById(inputId);
+      drop.addEventListener('click', () => input.click());
+      drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+      drop.addEventListener('drop', e => {
+        e.preventDefault();
+        drop.classList.remove('dragover');
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0], role);
+      });
+      input.addEventListener('change', e => {
+        if (e.target.files[0]) handleFile(e.target.files[0], role);
+      });
+    }
+
+    async function handleFile(file, role) {
+      const info = await parseImageInfo(file);
+      state[role] = info;
+      const prefix = role === 'orig' ? 'orig' : 'targ';
+      document.getElementById(prefix + 'Status').className = 'badge ok';
+      document.getElementById(prefix + 'Status').textContent = '로드 완료';
+      const prev = document.getElementById(prefix + 'Preview');
+      prev.src = info.url;
+      prev.style.display = 'inline-block';
+      const hBox = document.getElementById(prefix + 'HashBox');
+      hBox.style.display = 'block';
+      hBox.textContent = 'SHA-256: ' + info.hash;
+
+      updateMetadataTable();
+      if (role === 'orig') {
+        document.getElementById('diffBaseImg').src = info.url;
+      }
+      if (role === 'targ') {
+        document.getElementById('elaBaseImg').src = info.url;
+        document.getElementById('elaUnderlayImg').src = info.url;
+        document.getElementById('diffUnderlayImg').src = info.url;
+        renderELA(info.img, document.getElementById('elaCanvasOverlay'), Number(document.getElementById('scaleRange').value), stats => {
+          document.getElementById('statMean').textContent = stats.mean.toFixed(2);
+          document.getElementById('statMaxBlock').textContent = stats.maxBlock.toFixed(2);
+          document.getElementById('statRatio').textContent = stats.ratio.toFixed(2) + 'x';
+          const elaBadge = document.getElementById('elaBadge');
+          if (stats.ratio >= 4.0) {
+            elaBadge.className = 'badge danger';
+            elaBadge.textContent = '국소 이상 영역 집중 (부분 위변조 의심)';
+          } else {
+            elaBadge.className = 'badge ok';
+            elaBadge.textContent = '오차 분포 비교적 균일';
+          }
+        });
+      }
+      if (state.orig && state.targ) {
+        renderDiff(state.orig.img, state.targ.img, document.getElementById('diffCanvasOverlay'), Number(document.getElementById('diffThreshRange').value), stats => {
+          document.getElementById('diffMean').textContent = stats.mean.toFixed(2);
+          document.getElementById('diffAreaPct').textContent = stats.areaPct.toFixed(2) + '%';
+          document.getElementById('diffMaxVal').textContent = stats.maxVal.toFixed(0);
+          const b = document.getElementById('diffBadge');
+          if (stats.areaPct >= 0.5) {
+            b.className = 'badge danger';
+            b.textContent = `특정 영역 변형 감지 (${stats.areaPct.toFixed(2)}%)`;
+          } else {
+            b.className = 'badge ok';
+            b.textContent = '눈에 띄는 국소 변형 없음';
+          }
+        });
+      }
+      updateVerdict();
+    }
+
+    function updateMetadataTable() {
+      const fill = (prefix, info) => {
+        if (!info) return;
+        document.getElementById(`m${prefix}Name`).textContent = info.file.name;
+        document.getElementById(`m${prefix}Size`).textContent = formatSize(info.file.size);
+        document.getElementById(`m${prefix}Res`).textContent = `${info.width} × ${info.height}`;
+        const ex = info.exif || {};
+        document.getElementById(`m${prefix}Device`).textContent = [ex.Make, ex.Model].filter(Boolean).join(' ') || '정보 없음 (삭제됨)';
+        document.getElementById(`m${prefix}Date`).textContent = ex.DateTimeOriginal ? new Date(ex.DateTimeOriginal).toLocaleString('ko-KR') : '정보 없음';
+        document.getElementById(`m${prefix}Soft`).textContent = ex.Software || '없음';
+      };
+      fill('Orig', state.orig);
+      fill('Targ', state.targ);
+
+      const badge = document.getElementById('hashCompareBadge');
+      const alertBox = document.getElementById('metaAlert');
+      const chkHash = document.getElementById('chkHash');
+      const chkMeta = document.getElementById('chkMeta');
+
+      if (state.orig && state.targ) {
+        if (state.orig.hash === state.targ.hash) {
+          badge.className = 'badge ok';
+          badge.textContent = 'SHA-256 일치 (무결성 유지)';
+          chkHash.checked = true;
+        } else {
+          badge.className = 'badge danger';
+          badge.textContent = 'SHA-256 불일치 (파일 변경됨)';
+          chkHash.checked = false;
+        }
+        const warnings = [];
+        if (!state.targ.exif || (!state.targ.exif.Make && !state.targ.exif.DateTimeOriginal)) {
+          warnings.push('검증 대상의 EXIF 메타데이터가 삭제되었습니다.');
+        }
+        if (state.targ.exif && state.targ.exif.Software) {
+          warnings.push(`편집 소프트웨어 흔적: ${state.targ.exif.Software}`);
+        }
+        if (state.targ.file.size < state.orig.file.size * 0.5) {
+          warnings.push('원본 대비 용량 50% 이상 감소');
+        }
+        if (warnings.length > 0) {
+          alertBox.innerHTML = `<span class="badge warn">주의</span> ` + warnings.join(' / ');
+          chkMeta.checked = false;
+        } else {
+          alertBox.innerHTML = `<span class="badge ok">정상</span> 메타데이터가 온전하게 보존되어 있습니다.`;
+          chkMeta.checked = true;
+        }
+      }
+    }
+
+    function renderDiff(origImg, targImg, outCanvas, threshold, callback) {
+      const maxDim = 800;
+      let w = targImg.naturalWidth, h = targImg.naturalHeight;
+      if (w > maxDim || h > maxDim) {
+        const r = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      const c1 = document.createElement('canvas'); c1.width = w; c1.height = h;
+      const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+      const ctx1 = c1.getContext('2d'); const ctx2 = c2.getContext('2d');
+      ctx1.drawImage(origImg, 0, 0, w, h);
+      ctx2.drawImage(targImg, 0, 0, w, h);
+      const d1 = ctx1.getImageData(0, 0, w, h).data;
+      const d2 = ctx2.getImageData(0, 0, w, h).data;
+
+      outCanvas.width = w; outCanvas.height = h;
+      const outCtx = outCanvas.getContext('2d');
+      const outImg = outCtx.createImageData(w, h);
+      const out = outImg.data;
+
+      let sum = 0, overCount = 0, maxVal = 0;
+      const total = w * h;
+      for (let i = 0; i < total; i++) {
+        const idx = i * 4;
+        const diff = (Math.abs(d1[idx] - d2[idx]) + Math.abs(d1[idx+1] - d2[idx+1]) + Math.abs(d1[idx+2] - d2[idx+2])) / 3;
+        sum += diff;
+        if (diff > maxVal) maxVal = diff;
+        if (diff >= threshold) {
+          overCount++;
+          out[idx] = 255;
+          out[idx+1] = Math.max(0, 140 - diff);
+          out[idx+2] = 40;
+          out[idx+3] = 220;
+        } else {
+          out[idx] = 0; out[idx+1] = 0; out[idx+2] = 0; out[idx+3] = 20;
+        }
+      }
+      outCtx.putImageData(outImg, 0, 0);
+      if (callback) callback({ mean: sum / total, areaPct: (overCount / total) * 100, maxVal });
+    }
+
+    function renderELA(img, outCanvas, scale, callback) {
+      const maxDim = 800;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w > maxDim || h > maxDim) {
+        const r = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * r);
+        h = Math.round(h * r);
+      }
+      const c1 = document.createElement('canvas'); c1.width = w; c1.height = h;
+      const ctx1 = c1.getContext('2d');
+      ctx1.drawImage(img, 0, 0, w, h);
+      const origData = ctx1.getImageData(0, 0, w, h).data;
+
+      const recompImg = new Image();
+      recompImg.onload = () => {
+        const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+        const ctx2 = c2.getContext('2d');
+        ctx2.drawImage(recompImg, 0, 0, w, h);
+        const recompData = ctx2.getImageData(0, 0, w, h).data;
+
+        outCanvas.width = w; outCanvas.height = h;
+        const outCtx = outCanvas.getContext('2d');
+        const outImg = outCtx.createImageData(w, h);
+        const out = outImg.data;
+
+        let totalErr = 0;
+        const blockSize = 16;
+        const cols = Math.ceil(w / blockSize);
+        const rows = Math.ceil(h / blockSize);
+        const blockSums = new Float64Array(cols * rows);
+        const blockCounts = new Uint32Array(cols * rows);
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const err = (Math.abs(origData[idx]-recompData[idx]) + Math.abs(origData[idx+1]-recompData[idx+1]) + Math.abs(origData[idx+2]-recompData[idx+2])) / 3;
+            totalErr += err;
+            const bIdx = Math.floor(y / blockSize) * cols + Math.floor(x / blockSize);
+            blockSums[bIdx] += err;
+            blockCounts[bIdx]++;
+            const v = Math.min(255, err * scale);
+            out[idx] = Math.min(255, v * 1.4);
+            out[idx+1] = Math.min(255, Math.max(0, v - 60) * 1.5);
+            out[idx+2] = Math.max(0, 120 - v);
+            out[idx+3] = 255;
+          }
+        }
+        outCtx.putImageData(outImg, 0, 0);
+        const mean = totalErr / (w * h);
+        let maxBlock = 0;
+        for (let i = 0; i < blockSums.length; i++) {
+          if (blockCounts[i] > 0) maxBlock = Math.max(maxBlock, blockSums[i] / blockCounts[i]);
+        }
+        if (callback) callback({ mean, maxBlock, ratio: mean > 0 ? maxBlock / mean : 0 });
+      };
+      recompImg.src = c1.toDataURL('image/jpeg', 0.90);
+    }
+
+    function updateVerdict() {
+      const cHash = document.getElementById('chkHash').checked;
+      const cMeta = document.getElementById('chkMeta').checked;
+      const cProc = document.getElementById('chkProcess').checked;
+      const c313 = document.getElementById('chk313').checked;
+      const box = document.getElementById('verdictBox');
+      if (!state.orig || !state.targ) return;
+      if (cHash && cMeta && cProc && c313) {
+        box.style.background = 'var(--ok-bg)'; box.style.color = 'var(--ok)';
+        box.textContent = '판정: [증거능력 확보 가능] 동일성·무결성·신뢰성 및 절차적 적법성이 모두 충족되었습니다.';
+      } else if (!cHash && cProc && c313) {
+        box.style.background = 'var(--warn-bg)'; box.style.color = 'var(--warn)';
+        box.textContent = '판정: [보완 입증 필요] 해시값은 불일치하나, Diff·ELA 분석 및 사본 경위 소명 시 증거능력 다툼이 가능합니다.';
+      } else {
+        box.style.background = 'var(--danger-bg)'; box.style.color = 'var(--danger)';
+        box.textContent = '판정: [증거능력 배제 위험 높음] 무결성(해시) 훼손 또는 절차적 요건 미비로 법정 채택이 어렵습니다.';
+      }
+    }
+
+    document.getElementById('scaleRange').addEventListener('input', e => {
+      document.getElementById('scaleVal').textContent = e.target.value;
+      if (state.targ) renderELA(state.targ.img, document.getElementById('elaCanvasOverlay'), Number(e.target.value));
+    });
+    document.getElementById('opacityRange').addEventListener('input', e => {
+      document.getElementById('opacityVal').textContent = e.target.value;
+      document.getElementById('elaCanvasOverlay').style.opacity = e.target.value / 100;
+    });
+    document.getElementById('diffThreshRange').addEventListener('input', e => {
+      document.getElementById('diffThreshVal').textContent = e.target.value;
+      if (state.orig && state.targ) {
+        renderDiff(state.orig.img, state.targ.img, document.getElementById('diffCanvasOverlay'), Number(e.target.value), stats => {
+          document.getElementById('diffMean').textContent = stats.mean.toFixed(2);
+          document.getElementById('diffAreaPct').textContent = stats.areaPct.toFixed(2) + '%';
+          document.getElementById('diffMaxVal').textContent = stats.maxVal.toFixed(0);
+        });
+      }
+    });
+    document.getElementById('diffOpacityRange').addEventListener('input', e => {
+      document.getElementById('diffOpacityVal').textContent = e.target.value;
+      document.getElementById('diffCanvasOverlay').style.opacity = e.target.value / 100;
+    });
+    setupDropzone('origDrop', 'origInput', 'orig');
+    setupDropzone('targDrop', 'targInput', 'targ');
+
+    // ================= 트랙 B: 블라인드 테스트 =================
+    const questions = [];
+    const responses = [];
+    let currentSession = null;
+
+    async function addQuestion() {
+      const title = document.getElementById('qTitle').value.trim() || `문항 ${questions.length + 1}`;
+      const answer = document.getElementById('qAnswer').value;
+      const fakeScore = document.getElementById('qFakeScore').value;
+      const fOrig = document.getElementById('qOrigFile').files[0];
+      const fTarg = document.getElementById('qTargFile').files[0];
+      if (!fOrig || !fTarg) { alert('기준 원본과 제시 이미지를 모두 선택해 주세요.'); return; }
+      const origInfo = await parseImageInfo(fOrig);
+      const targInfo = await parseImageInfo(fTarg);
+      questions.push({ title, answer, fakeScore, origInfo, targInfo });
+      document.getElementById('qTitle').value = '';
+      document.getElementById('qOrigFile').value = '';
+      document.getElementById('qTargFile').value = '';
+      updateQuestionSummary();
+    }
+
+    function clearQuestions() {
+      questions.length = 0;
+      updateQuestionSummary();
+      document.getElementById('testArea').style.display = 'none';
+    }
+
+    function updateQuestionSummary() {
+      document.getElementById('qCountBadge').textContent = `등록된 문항 ${questions.length}개`;
+      document.getElementById('qListSummary').textContent = questions.map((q, i) =>
+        `${i+1}. ${q.title} (${q.answer === 'forged' ? 'AI위조' : '무해/압축'})`
+      ).join('  |  ');
+    }
+
+    function startTest() {
+      if (questions.length === 0) { alert('먼저 1단계에서 실험 문항을 1개 이상 등록해 주세요.'); return; }
+      const pName = document.getElementById('pName').value.trim() || `참가자_${Date.now().toString().slice(-4)}`;
+      const pGroup = document.getElementById('pGroup').value;
+      currentSession = { pName, pGroup, index: 0, choice: null, admit: null, conf: null };
+      document.getElementById('testArea').style.display = 'block';
+      renderTestItem();
+    }
+
+    function selectOpt(group, val, btn) {
+      currentSession[group] = val;
+      btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+
+    function renderTestItem() {
+      const area = document.getElementById('testArea');
+      if (currentSession.index >= questions.length) {
+        area.innerHTML = `<div class="verdict-box" style="background:var(--ok-bg); color:var(--ok);">테스트가 완료되었습니다! 아래 3단계 표에서 결과를 확인하고 CSV로 저장할 수 있습니다.</div>`;
+        return;
+      }
+      currentSession.choice = null;
+      currentSession.admit = null;
+      currentSession.conf = null;
+
+      const q = questions[currentSession.index];
+      const isB = currentSession.pGroup === 'B';
+      const hashMatch = q.origInfo.hash === q.targInfo.hash ? '일치' : '불일치';
+
+      area.innerHTML = `
+        <div class="q-item">
+          <h3 style="margin:0 0 10px;">문항 ${currentSession.index + 1} / ${questions.length}: ${q.title}</h3>
+          <div class="grid-2">
+            <div>
+              <div style="font-size:12px; font-weight:600; margin-bottom:6px;">기준 원본 이미지</div>
+              <div class="ela-stage"><img src="${q.origInfo.url}" alt="기준 원본" /></div>
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:600; margin-bottom:6px;">제시된 증거 이미지</div>
+              <div class="ela-stage"><img src="${q.targInfo.url}" alt="제시 이미지" /></div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            ${isB ? `
+              <div style="font-size:12px; font-weight:600; margin-bottom:6px;">XAI 분석 근거: Diff 히트맵 (빨간색 = 원본과 달라진 부분)</div>
+              <div class="ela-stage" style="max-width:440px;">
+                <img src="${q.targInfo.url}" alt="" />
+                <canvas id="blindDiffCanvas" class="overlay-canvas"></canvas>
+              </div>
+              <div style="margin-top:8px; font-size:13px; background:#f1f5f9; padding:10px; border-radius:8px; text-align:center;">
+                해시값(디지털 지문): <b>${hashMatch}</b> | 용량 변화: ${formatSize(q.origInfo.file.size)} → ${formatSize(q.targInfo.file.size)}
+              </div>
+            ` : `
+              <div class="blackbox-card">
+                <div style="font-size:12px; color:#94a3b8;">블랙박스 AI 탐지 결과</div>
+                <div style="font-size:26px; font-weight:700; margin:6px 0;">위변조 의심 확률 ${q.fakeScore}%</div>
+                <div style="font-size:12px; color:#cbd5e1;">(어디가 어떻게 바뀌었는지 세부 근거 미제공)</div>
+              </div>
+            `}
+          </div>
+
+          <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+            <div style="font-size:13px; font-weight:700;">1) 두 사진을 비교했을 때, 제시된 증거는 어떤 상태인가요?</div>
+            <div class="choice-group">
+              <button class="choice-btn" onclick="selectOpt('choice', 'benign', this)">원본 그대로 / 단순 압축(무해)</button>
+              <button class="choice-btn" onclick="selectOpt('choice', 'forged', this)">AI로 내용이 조작됨(위조)</button>
+            </div>
+
+            <div style="font-size:13px; font-weight:700; margin-top:12px;">2) 이 사진을 재판 증거로 써도 될까요?</div>
+            <div class="choice-group">
+              <button class="choice-btn" onclick="selectOpt('admit', '채택가능', this)">증거로 쓸 수 있다</button>
+              <button class="choice-btn" onclick="selectOpt('admit', '채택불가', this)">조작 의심돼서 못 쓴다</button>
+            </div>
+
+            <div style="font-size:13px; font-weight:700; margin-top:12px;">3) 내 판단에 얼마나 확신이 있나요? (1: 찍음 ~ 5: 매우 확신)</div>
+            <div class="choice-group">
+              ${[1,2,3,4,5].map(n => `<button class="choice-btn" style="min-width:48px;" onclick="selectOpt('conf', ${n}, this)">${n}점</button>`).join('')}
+            </div>
+
+            <div style="margin-top:16px; text-align:right;">
+              <button class="btn" onclick="submitTestAnswer()">제출 및 다음 문항 →</button>
+            </div>
+          </div>
+        </div>
+      `;
+      if (isB) {
+        renderDiff(q.origInfo.img, q.targInfo.img, document.getElementById('blindDiffCanvas'), 22);
+      }
+    }
+
+    function submitTestAnswer() {
+      if (!currentSession.choice || !currentSession.admit || !currentSession.conf) {
+        alert('1, 2, 3번 항목을 모두 클릭해 선택해 주세요!');
+        return;
+      }
+      const q = questions[currentSession.index];
+      const correct = currentSession.choice === q.answer;
+      responses.push({
+        pName: currentSession.pName,
+        pGroup: currentSession.pGroup,
+        qTitle: q.title,
+        answer: q.answer === 'forged' ? 'AI위조' : '무해/압축',
+        choice: currentSession.choice === 'forged' ? 'AI위조' : '무해/압축',
+        correct: correct ? 'O' : 'X',
+        admit: currentSession.admit,
+        conf: currentSession.conf
+      });
+      currentSession.index++;
+      updateResultsTable();
+      renderTestItem();
+    }
+
+    function updateResultsTable() {
+      document.getElementById('resCount').textContent = `${responses.length}건`;
+      const calcGroup = grp => {
+        const list = responses.filter(r => r.pGroup === grp);
+        if (list.length === 0) return '-';
+        const acc = (list.filter(r => r.correct === 'O').length / list.length) * 100;
+        const avgC = list.reduce((s, r) => s + r.conf, 0) / list.length;
+        return `${acc.toFixed(1)}% / ${avgC.toFixed(1)}점`;
+      };
+      document.getElementById('resGroupA').textContent = calcGroup('A');
+      document.getElementById('resGroupB').textContent = calcGroup('B');
+
+      const tbody = document.getElementById('resultsTbody');
+      tbody.innerHTML = responses.map(r => `
+        <tr>
+          <td>${r.pName}</td><td>${r.pGroup}그룹</td><td>${r.qTitle}</td>
+          <td>${r.answer}</td><td>${r.choice}</td><td><b>${r.correct}</b></td>
+          <td>${r.admit}</td><td>${r.conf}</td>
+        </tr>
+      `).join('');
+    }
+
+    function downloadCSV() {
+      if (responses.length === 0) { alert('저장할 실험 응답이 없습니다.'); return; }
+      const header = ['참가자', '그룹', '문항', '실제정답', '참가자선택', '정오', '증거채택여부', '확신도(1-5)'];
+      const rows = responses.map(r => [r.pName, r.pGroup, r.qTitle, r.answer, r.choice, r.correct, r.admit, r.conf]);
+      const csv = '\uFEFF' + [header, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `학술제_블라인드테스트_결과.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
