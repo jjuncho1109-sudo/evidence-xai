@@ -1,512 +1,642 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#14213d" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="증거 XAI 검증" />
-  <title>디지털 증거 1차 검증 & XAI 분석 앱</title>
+  <title>디지털 증거 검증 보조 앱 (v3.0)</title>
   <style>
     :root {
-      --bg: #f4f6fa;
-      --card: #ffffff;
-      --navy: #14213d;
-      --navy-2: #1e2f56;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --ok: #15803d;
-      --ok-bg: #dcfce7;
-      --warn: #b45309;
-      --warn-bg: #fef3c7;
-      --danger: #b91c1c;
-      --danger-bg: #fee2e2;
+      --primary: #1E3A5F;
+      --blue: #2563EB;
+      --gold: #D97706;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+      --ok-bg: #ECFDF5;
+      --ok-border: #10B981;
+      --ok-text: #065F46;
+      --warn-bg: #FFFBEB;
+      --warn-border: #F59E0B;
+      --warn-text: #92400E;
+      --bad-bg: #FEF2F2;
+      --bad-border: #EF4444;
+      --bad-text: #991B1B;
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    header {
-      background: linear-gradient(135deg, var(--navy), var(--navy-2));
-      color: #fff;
-      padding: 18px 20px 14px;
-    }
-    .header-inner {
-      max-width: 1080px;
+
+    .container {
+      max-width: 980px;
       margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
+      padding: 20px 16px 48px;
     }
-    header h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-    header p { margin: 3px 0 0; font-size: 12px; color: #cbd5e1; }
-    .badge-top {
-      font-size: 11px;
-      font-weight: 600;
-      background: rgba(255,255,255,0.14);
-      color: #f8fafc;
-      padding: 5px 10px;
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .app-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: #E0ECFF;
+      padding: 4px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.22);
+      margin-bottom: 8px;
     }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+    }
+    .app-sub {
+      margin: 0;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    /* Tabs */
     .tabs {
-      max-width: 1080px;
-      margin: 14px auto 0;
-      padding: 0 16px;
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      background: #E2E8F0;
+      padding: 5px;
+      border-radius: 12px;
+      margin: 0 auto 20px;
+      max-width: 600px;
     }
     .tab-btn {
-      padding: 9px 15px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--muted);
-      font-size: 13px;
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 14px;
       font-weight: 700;
-      border-radius: 10px;
+      padding: 10px 8px;
+      border-radius: 9px;
       cursor: pointer;
-      transition: 0.15s;
+      transition: all 0.15s ease;
     }
     .tab-btn.active {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
-    }
-    .container {
-      max-width: 1080px;
-      margin: 14px auto 48px;
-      padding: 0 16px;
+      background: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
+
+    /* Cards */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
-    .card h2 {
-      margin: 0 0 8px;
-      font-size: 16px;
-      color: var(--navy);
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
     }
-    .step-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .muted { font-size: 12.5px; color: var(--muted); }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    @media (max-width: 780px) {
-      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-    }
-    .upload-box {
-      border: 2px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 14px;
-      background: #f8fafc;
-      text-align: center;
-    }
-    .upload-box label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--navy);
-      margin-bottom: 8px;
-    }
-    .upload-box input[type="file"] {
-      width: 100%;
-      font-size: 12px;
-    }
-    .meta-row {
+    .muted { color: var(--muted); font-size: 13.5px; }
+
+    /* Upload Boxes */
+    .upload-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 12px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
     }
-    @media (max-width: 720px) { .meta-row { grid-template-columns: 1fr; } }
-    input[type="text"], textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-      font-family: inherit;
-    }
-    .btn {
-      display: inline-flex;
+    .drop-zone {
+      position: relative;
+      border: 2px dashed #94A3B8;
+      border-radius: 14px;
+      background: #F8FAFC;
+      padding: 26px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 13px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--blue);
+      background: #EFF6FF;
+    }
+    .drop-zone.loaded {
+      border-style: solid;
+      border-color: #CBD5E1;
+      background: #FFFFFF;
+      padding: 12px;
+    }
+    .hidden-file-input {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+    .drop-zone-btn {
+      margin-top: 6px;
+      display: inline-block;
+      background: #EFF6FF;
+      color: var(--primary);
+      border: 1px solid #BFDBFE;
+      font-size: 12.5px;
       font-weight: 700;
-      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 8px;
     }
-    .btn:hover { opacity: 0.92; }
-    .btn-navy { background: var(--navy); }
-    .btn-outline {
-      background: #fff;
-      color: var(--navy);
-      border: 1.5px solid var(--border);
+    .drop-step {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue);
     }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .drop-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .drop-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .drop-preview {
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    .drop-filename {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 4px;
+    }
+
+    /* Waiting hint */
+    .wait-hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 14px;
+      padding: 10px;
+      background: #F1F5F9;
+      border-radius: 10px;
+    }
+
+    /* Status banner */
+    .status-banner {
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      border-left: 6px solid transparent;
+    }
+    .status-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .status-desc {
+      font-size: 14px;
+      margin: 0;
+    }
+    .status-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .status-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .status-bad { background: var(--bad-bg); border-color: var(--bad-border); color: var(--bad-text); }
+
+    /* 3-column comparison */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .compare-col {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .compare-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: center;
+    }
     .stage {
       position: relative;
-      width: 100%;
+      background: #0F172A;
       border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      min-height: 160px;
+      min-height: 200px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #94a3b8;
-      font-size: 12px;
+      overflow: hidden;
+      color: #94A3B8;
+      font-size: 12.5px;
     }
-    .stage img, .stage canvas { display: block; width: 100%; height: auto; }
-    .overlay-canvas {
+    .stage img, .stage canvas {
+      max-width: 100%;
+      max-height: 280px;
+      display: block;
+    }
+    #diffOverlay {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+    }
+    #diffOverlay img {
+      max-width: 100%;
+      max-height: 280px;
+      display: block;
+    }
+    #diffCanvas {
       position: absolute;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
     }
-    .status-banner {
-      padding: 12px 14px;
+
+    /* Guide + Controls */
+    .guide-line {
+      background: #F1F5F9;
       border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      border: 1px solid transparent;
-      margin-bottom: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      margin-bottom: 12px;
     }
-    .status-ok { background: var(--ok-bg); color: var(--ok); border-color: #bbf7d0; }
-    .status-warn { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
-    .status-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
-    .status-info { background: var(--accent-soft); color: #1e40af; border-color: #bfdbfe; }
-    .hash-box {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      background: #f1f5f9;
-      padding: 8px 10px;
-      border-radius: 8px;
-      word-break: break-all;
-      border: 1px solid var(--border);
+    .mini-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
     }
     .kpi {
-      background: #f8fafc;
+      background: #F8FAFC;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      padding: 10px;
       text-align: center;
     }
-    .kpi .val { font-size: 20px; font-weight: 800; color: var(--navy); }
-    .kpi .lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-    .controls-row {
+    .kpi .val { font-size: 20px; font-weight: 800; color: var(--primary); }
+    .kpi .lbl { font-size: 12px; color: var(--muted); }
+    .controls-inline {
       display: flex;
       flex-wrap: wrap;
       gap: 16px;
       align-items: center;
-      margin-bottom: 10px;
-      font-size: 12.5px;
-      background: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .controls-row label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-    .guide-box {
-      background: #f8fafc;
-      border-left: 4px solid var(--accent);
-      padding: 12px 14px;
-      border-radius: 6px;
       font-size: 13px;
-      margin-top: 10px;
+      color: var(--muted);
+      margin-top: 6px;
     }
+    .controls-inline label { display: flex; align-items: center; gap: 6px; }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 14px;
+    }
+    .btn {
+      border: none;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 1.5px solid #CBD5E1;
+    }
+    .btn-sm { padding: 7px 12px; font-size: 13px; }
+
+    /* Details accordions */
+    details.acc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    details.acc summary {
+      padding: 14px 18px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.acc summary::-webkit-details-marker { display: none; }
+    details.acc summary::after {
+      content: '펼치기 +';
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    details.acc[open] summary::after { content: '접기 −'; }
+    details.acc[open] summary { border-bottom: 1px solid var(--border); background: #F8FAFC; }
+    .acc-body { padding: 16px 18px; }
+
+    /* Form inputs */
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid #CBD5E1;
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .hash-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .hash-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
     .check-item {
       display: flex;
+      gap: 10px;
       align-items: flex-start;
-      gap: 8px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 6px;
-      font-size: 12.5px;
-      background: #fff;
+      padding: 8px 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 13.5px;
     }
-    .check-item input { margin-top: 3px; accent-color: var(--accent); }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
-    }
+    .check-item input { margin-top: 4px; width: 16px; height: 16px; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     th, td {
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
-    th { background: #f8fafc; color: var(--navy); font-weight: 700; }
-    .bar-wrap {
-      background: #e2e8f0;
-      border-radius: 999px;
-      height: 10px;
-      overflow: hidden;
-      margin-top: 4px;
-    }
-    .bar-fill { height: 100%; border-radius: 999px; }
+    th { background: #F1F5F9; color: var(--primary); font-weight: 700; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* Print header */
     .print-only { display: none; }
+
+    @media (max-width: 720px) {
+      .upload-grid, .compare-grid, .form-grid, .mini-kpi-row { grid-template-columns: 1fr; }
+      h1 { font-size: 22px; }
+      .tab-btn { font-size: 12.5px; padding: 9px 4px; }
+    }
+
     @media print {
-      body { background: #fff; }
-      header, .tabs, .no-print { display: none !important; }
-      .print-only { display: block !important; margin-bottom: 12px; border-bottom: 2px solid var(--navy); padding-bottom: 8px; }
-      .container { max-width: 100%; margin: 0; padding: 0; }
-      .card { box-shadow: none; break-inside: avoid; border-color: #cbd5e1; margin-bottom: 10px; padding: 12px; }
-      #tab-verify { display: block !important; }
-      #tab-seal, #tab-research { display: none !important; }
+      body { background: #FFFFFF; }
+      .no-print, .tabs, .btn-row, .controls-inline, .wait-hint { display: none !important; }
+      .print-only { display: block; margin-bottom: 14px; border-bottom: 2px solid var(--primary); padding-bottom: 8px; }
+      #resultsSection { display: block !important; }
+      details.acc { break-inside: avoid; }
+      .card { box-shadow: none; border-color: #CBD5E1; break-inside: avoid; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div>
-        <h1>디지털 증거 1차 검증 & XAI 분석 앱</h1>
-        <p>형사소송법 제313조(동일성·무결성·신뢰성) 보조 도구 · 브라우저 로컬 처리(서버 전송 없음)</p>
-      </div>
-      <div class="badge-top">점보학술제 실증 연구 기반 v2.0</div>
-    </div>
-  </header>
-
-  <nav class="tabs no-print">
-    <button class="tab-btn active" onclick="switchTab('verify', this)">① 증거 검증 (XAI 분석)</button>
-    <button class="tab-btn" onclick="switchTab('seal', this)">② 사전 증거 봉인 (해시 기록)</button>
-    <button class="tab-btn" onclick="switchTab('research', this)">③ 실증 연구 결과 (Track B)</button>
-  </nav>
-
   <div class="container">
-    <!-- ========== 탭 1: 증거 검증 ========== -->
+    <header class="app-header no-print">
+      <span class="app-badge">2026 점보학술제 · 법과 사회</span>
+      <h1>디지털 증거 검증 보조 앱</h1>
+      <p class="app-sub">원본 사진과 검증할 사진을 올리면 ‘해시 일치 여부’와 ‘달라진 위치’를 바로 보여줍니다.</p>
+    </header>
+
+    <div class="print-only">
+      <h2 style="margin:0 0 4px;">디지털 증거 1차 검증 리포트 (XAI 보조 분석서)</h2>
+      <div id="printMeta" style="font-size:12px; color:#475569;"></div>
+    </div>
+
+    <nav class="tabs no-print">
+      <button class="tab-btn active" onclick="switchTab('verify', this)">① 사진 비교</button>
+      <button class="tab-btn" onclick="switchTab('seal', this)">② 원본 미리 봉인</button>
+      <button class="tab-btn" onclick="switchTab('research', this)">③ 실험 결과 (15명)</button>
+    </nav>
+
+    <!-- ========== 탭 1: 사진 비교 ========== -->
     <section id="tab-verify" class="tab-panel active">
-      <div class="print-only">
-        <h2 style="margin:0; font-size:18px; color:#14213d;">디지털 증거 1차 검증 리포트 (XAI 보조 분석서)</h2>
-        <div id="printMeta" style="font-size:12px; color:#475569; margin-top:4px;"></div>
-      </div>
-
       <div class="card no-print">
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-          <div>
-            <h2 style="margin:0;"><span class="step-num">1</span>이미지 업로드 및 사건 정보</h2>
-            <p class="muted" style="margin:4px 0 0;">사진은 기기 안에서만 분석되며 외부 서버로 절대 전송되지 않습니다.</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-navy" onclick="printReport()">검증 리포트 인쇄 / PDF 저장</button>
-            <button class="btn btn-outline" onclick="resetVerify()">초기화</button>
-          </div>
-        </div>
+        <div class="upload-grid">
+          <label class="drop-zone" id="origZone" for="origInput" role="button" tabindex="0">
+            <span class="drop-step">STEP 1</span>
+            <span class="drop-title">원본 사진 올리기</span>
+            <span class="drop-hint">클릭해 파일·사진첩 선택 또는 끌어다 놓기</span>
+            <span class="drop-zone-btn">파일 / 사진첩 선택</span>
+          </label>
+          <input type="file" id="origInput" class="hidden-file-input" accept="image/*" />
 
-        <div class="grid-2" style="margin-top:12px;">
-          <div class="upload-box">
-            <label for="origInput">기준 원본 이미지 (Original)</label>
-            <input type="file" id="origInput" accept="image/*" />
-          </div>
-          <div class="upload-box">
-            <label for="targInput">제시된 증거 이미지 (Target)</label>
-            <input type="file" id="targInput" accept="image/*" />
-          </div>
+          <label class="drop-zone" id="targZone" for="targInput" role="button" tabindex="0">
+            <span class="drop-step">STEP 2</span>
+            <span class="drop-title">검증할 사진 올리기</span>
+            <span class="drop-hint">카톡 사본이나 의심 파일 등</span>
+            <span class="drop-zone-btn">파일 / 사진첩 선택</span>
+          </label>
+          <input type="file" id="targInput" class="hidden-file-input" accept="image/*" />
         </div>
-
-        <div class="meta-row">
-          <input type="text" id="caseTitle" placeholder="사건/파일 메모 (예: 2026-12 영화관 영수증 확인)" />
-          <input type="text" id="examinerName" placeholder="검증자 이름/소속 (예: 조연준)" />
-          <input type="text" id="sourceNote" placeholder="수집 경로 (예: 카카오톡 일반화질 수신)" />
+        <div class="wait-hint" id="waitHint">
+          사진 2장을 모두 올리면 자동으로 해시 비교와 <strong>달라진 위치(Diff 히트맵)</strong> 분석이 나타납니다.
         </div>
       </div>
 
-      <!-- 2단계: 해시 및 파일 정보 -->
-      <div class="card">
-        <h2><span class="step-num">2</span>1차 무결성 확인 (SHA-256 해시 & 파일 정보)</h2>
-        <div id="hashBanner" class="status-banner status-info">
-          원본과 증거 이미지를 모두 올리면 SHA-256 해시 일치 여부와 파일 정보 변화를 자동 비교합니다.
-        </div>
-        <div class="grid-2">
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">기준 원본 정보</div>
-            <div id="origMeta" class="muted" style="margin-bottom:6px;">-</div>
-            <div id="origHash" class="hash-box">SHA-256: 대기 중</div>
-          </div>
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">제시된 증거 정보</div>
-            <div id="targMeta" class="muted" style="margin-bottom:6px;">-</div>
-            <div id="targHash" class="hash-box">SHA-256: 대기 중</div>
+      <details class="acc no-print">
+        <summary>사건 정보 입력 (리포트 출력 시 선택)</summary>
+        <div class="acc-body">
+          <div class="form-grid">
+            <input type="text" id="caseTitle" placeholder="사건/파일 이름 (예: 영수증 사진)" />
+            <input type="text" id="examinerName" placeholder="검증자 (예: 조연준)" />
+            <input type="text" id="sourceNote" placeholder="수집 경로 (예: 카카오톡 일반화질)" />
           </div>
         </div>
-        <p class="muted" style="margin:8px 0 0;">
-          ※ 해시값은 '변경 여부'만 알려주는 화재경보기입니다. 불일치할 경우 <b>카톡 압축인지 AI 위조인지</b> 해시만으로 구분할 수 없으므로 반드시 아래 3단계 Diff 히트맵을 확인하세요.
-        </p>
-      </div>
+      </details>
 
-      <!-- 3단계: XAI Diff 히트맵 + Track B 반영 해석 가이드 -->
-      <div class="card">
-        <h2><span class="step-num">3</span>XAI Diff 히트맵 & 자동 1차 해석 가이드</h2>
-        <div class="controls-row no-print">
-          <label>
-            차이 민감도(임계값): <span id="threshVal">22</span>
-            <input type="range" id="threshSlider" min="5" max="60" value="22" oninput="updateDiffControls()" />
-          </label>
-          <label>
-            히트맵 투명도: <span id="alphaVal">85</span>%
-            <input type="range" id="alphaSlider" min="20" max="100" value="85" oninput="updateDiffControls()" />
-          </label>
+      <!-- 두 장 업로드 후에만 표시되는 핵심 결과 -->
+      <div id="resultsSection" style="display:none; margin-top:16px;">
+        <div id="statusBanner" class="status-banner status-ok">
+          <div class="status-title" id="statusTitle">-</div>
+          <p class="status-desc" id="statusDesc">-</p>
         </div>
 
-        <div class="grid-3">
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">기준 원본</div>
-            <div class="stage" id="origStage">원본 대기</div>
-          </div>
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">제시된 증거</div>
-            <div class="stage" id="targStage">증거 대기</div>
-          </div>
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Diff 히트맵 (빨강 = 변경 영역)</div>
-            <div class="stage" id="diffStage">
-              <span id="diffPlaceholder">두 이미지 업로드 필요</span>
-              <img id="diffBaseImg" style="display:none;" alt="diff base" />
-              <canvas id="diffCanvas" class="overlay-canvas" style="display:none;"></canvas>
+        <div class="card">
+          <div class="compare-grid">
+            <div class="compare-col">
+              <div class="compare-label">원본</div>
+              <div class="stage" id="origStage"></div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label">검증할 사진</div>
+              <div class="stage" id="targStage"></div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-label">달라진 위치 (Diff 히트맵)</div>
+              <div class="stage">
+                <div id="diffOverlay">
+                  <img id="diffBaseImg" alt="Diff 기준" />
+                  <canvas id="diffCanvas"></canvas>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="grid-3" style="margin-top:12px;">
-          <div class="kpi">
-            <div class="val" id="kpiArea">-</div>
-            <div class="lbl">임계값 이상 변경 면적</div>
-          </div>
-          <div class="kpi">
-            <div class="val" id="kpiStrong">-</div>
-            <div class="lbl">강한 변화(Δ≥50) 비율</div>
-          </div>
-          <div class="kpi">
-            <div class="val" id="kpiConc">-</div>
-            <div class="lbl">평균 차이 대비 집중도</div>
-          </div>
-        </div>
+          <div class="guide-line" id="guideBox">-</div>
 
-        <div id="guideBox" class="guide-box">
-          <b>Track B 실증 반영 안내:</b> 단순 메신저 압축 사진도 윤곽선·글자 주변이 옅게 붉어질 수 있습니다(본 연구 B그룹 압축 오탐 30%). <b>특정 숫자·물체·시계 바늘 등 의미 있는 부위에 강한 붉은색이 집중</b>되는지 눈으로 함께 확인하세요.
-        </div>
-      </div>
-
-      <!-- 4단계: 단독 ELA 참고 분석 -->
-      <div class="card">
-        <h2><span class="step-num">4</span>참고 분석: 단독 ELA (원본 없을 때의 한계 확인)</h2>
-        <div class="controls-row no-print">
-          <label>
-            JPEG 재압축 품질: <span id="elaQVal">90</span>%
-            <input type="range" id="elaQSlider" min="60" max="98" value="90" oninput="runEla()" />
-          </label>
-          <span class="muted">Track A 결과: 단독 ELA는 글자·윤곽선에 반응하므로 보조 참고용으로만 사용하세요.</span>
-        </div>
-        <div class="grid-2">
-          <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">증거 이미지 ELA 오차맵</div>
-            <div class="stage" id="elaStage">
-              <span id="elaPlaceholder">증거 이미지 업로드 필요</span>
-              <canvas id="elaCanvas" style="display:none;"></canvas>
-            </div>
-          </div>
-          <div style="display:flex; flex-direction:column; justify-content:center; gap:8px;">
+          <div class="mini-kpi-row">
             <div class="kpi">
-              <div class="val" id="elaMean">-</div>
-              <div class="lbl">전체 평균 오차 (ELA)</div>
+              <div class="val" id="kpiArea">-</div>
+              <div class="lbl">변경된 면적 비율</div>
             </div>
             <div class="kpi">
-              <div class="val" id="elaRatio">-</div>
-              <div class="lbl">국소 최대 / 평균 집중도</div>
+              <div class="val" id="kpiStrong">-</div>
+              <div class="lbl">강한 변화 비율 (Δ≥50)</div>
+            </div>
+            <div class="kpi">
+              <div class="val" id="kpiConc">-</div>
+              <div class="lbl">국소 집중도 (최대/평균)</div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- 5단계: 법률 체크리스트 -->
-      <div class="card">
-        <h2><span class="step-num">5</span>형사소송법 제313조 · 연계보관성 체크리스트</h2>
-        <p class="muted" style="margin:0 0 8px;">기술 분석(해시·Diff)은 차이점을 짚어줄 뿐이며, 어느 쪽이 진짜 원본인지와 증거능력 인정 여부는 아래 법적 절차로 확인합니다.</p>
-        <div class="check-item">
-          <input type="checkbox" id="chk1" />
-          <label for="chk1"><b>동일성·무결성 확보 (대법원 2013도2511)</b> — 수집 시점 원본의 해시값과 제출 사본의 변경 원인을 확인했는가?</label>
+          <div class="controls-inline no-print">
+            <label>민감도 기준: <strong id="threshVal">22</strong>
+              <input type="range" id="threshSlider" min="5" max="80" value="22" oninput="updateDiffControls()" />
+            </label>
+            <label>색칠 진하기: <strong id="alphaVal">78</strong>%
+              <input type="range" id="alphaSlider" min="20" max="100" value="78" oninput="updateDiffControls()" />
+            </label>
+          </div>
+
+          <div class="btn-row no-print">
+            <button class="btn" onclick="printReport()">PDF 리포트 저장</button>
+            <button class="btn btn-outline" onclick="resetVerify()">새로 비교하기</button>
+          </div>
         </div>
-        <div class="check-item">
-          <input type="checkbox" id="chk2" />
-          <label for="chk2"><b>참여권 보장 (대법원 2017도13263)</b> — 이미징·복제·출력 과정에서 피압수자 또는 변호인의 참여권이 보장되었는가?</label>
-        </div>
-        <div class="check-item">
-          <input type="checkbox" id="chk3" />
-          <label for="chk3"><b>연계보관성 (Chain of Custody)</b> — 누가·언제·어떤 기기에서 파일을 추출하고 전달했는지 기록이 남아 있는가?</label>
-        </div>
-        <div class="check-item">
-          <input type="checkbox" id="chk4" />
-          <label for="chk4"><b>객관적 제3의 교차 증거</b> — 카드/결제 서버 내역, 클라우드 백업 시각, CCTV, 목격자 진술 등과 일치하는가?</label>
-        </div>
-        <div style="margin-top:8px;">
-          <textarea id="legalMemo" rows="2" placeholder="법적 검토 메모 (예: 카톡 전송 과정에서 EXIF 손실 확인, 카드사 승인 내역과 추가 대조 필요)"></textarea>
-        </div>
+
+        <!-- 전문 기능 접기/펼치기 -->
+        <details class="acc">
+          <summary>해시값(SHA-256) 및 파일 정보 자세히 보기</summary>
+          <div class="acc-body">
+            <div class="hash-box">
+              <div style="font-weight:700; font-size:13px;">원본 파일</div>
+              <div class="muted" id="origMeta">-</div>
+              <div class="hash-code" id="origHash">-</div>
+            </div>
+            <div class="hash-box" style="margin-bottom:0;">
+              <div style="font-weight:700; font-size:13px;">검증할 파일</div>
+              <div class="muted" id="targMeta">-</div>
+              <div class="hash-code" id="targHash">-</div>
+            </div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>참고 분석: 단독 ELA (원본 없을 때의 한계 확인)</summary>
+          <div class="acc-body">
+            <p class="muted" style="margin:0 0 10px;">
+              단독 ELA는 글자·테두리처럼 선명한 부분에 함께 반응(고주파 편향)하고, 전체 재렌더링 구분에 한계가 있으므로 참고용으로만 확인하세요.
+            </p>
+            <div class="controls-inline no-print" style="margin-bottom:10px;">
+              <label>JPEG 재압축 품질: <strong id="elaQVal">90</strong>%
+                <input type="range" id="elaQSlider" min="60" max="98" value="90" oninput="runEla()" />
+              </label>
+            </div>
+            <div class="upload-grid" style="align-items:center;">
+              <div class="stage" style="min-height:180px;">
+                <canvas id="elaCanvas"></canvas>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <div class="kpi"><div class="val" id="elaMean">-</div><div class="lbl">전체 평균 오차 (ELA)</div></div>
+                <div class="kpi"><div class="val" id="elaRatio">-</div><div class="lbl">국소 최대 / 평균 집중도</div></div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>형사소송법 제313조 · 연계보관성 체크리스트</summary>
+          <div class="acc-body">
+            <p class="muted" style="margin:0 0 8px;">기술 분석은 차이점만 짚어줄 뿐, 어느 쪽이 진짜 원본인지와 증거능력 인정 여부는 아래 법적 절차로 확인합니다.</p>
+            <div class="check-item"><input type="checkbox" id="chk1" /><label for="chk1"><strong>동일성·무결성 (대법원 2013도2511)</strong> — 원본 해시값과 변경 원인을 확인했는가?</label></div>
+            <div class="check-item"><input type="checkbox" id="chk2" /><label for="chk2"><strong>참여권 보장 (대법원 2017도13263)</strong> — 복제·출력 과정에서 피압수자·변호인 참여권이 보장되었는가?</label></div>
+            <div class="check-item"><input type="checkbox" id="chk3" /><label for="chk3"><strong>연계보관성 기록</strong> — 누가·언제·어떤 기기에서 추출하고 전달했는지 남아 있는가?</label></div>
+            <div class="check-item"><input type="checkbox" id="chk4" /><label for="chk4"><strong>제3의 보강증거</strong> — 카드사 결제 내역, 클라우드 백업, CCTV, 증언 등과 일치하는가?</label></div>
+            <textarea id="legalMemo" rows="2" style="margin-top:10px;" placeholder="법적 검토 메모 (예: 영수증 합계 모순 없음, 카드사 승인 내역과 추가 대조 필요)"></textarea>
+          </div>
+        </details>
       </div>
     </section>
 
-    <!-- ========== 탭 2: 사전 증거 봉인 ========== -->
+    <!-- ========== 탭 2: 원본 미리 봉인 ========== -->
     <section id="tab-seal" class="tab-panel">
       <div class="card">
-        <h2><span class="step-num">S</span>사전 증거 봉인 (원본 분실·뒤바뀜 방지용 해시 기록)</h2>
-        <p class="muted" style="margin:0 0 12px;">
-          사진을 찍거나 받은 직후 이곳에 올려 SHA-256 디지털 지문과 시각을 기록해 두면, 나중에 <b>"어느 쪽이 진짜 원본인가"</b> 다툼이 생겼을 때 사전 기록 근거로 활용할 수 있습니다.
+        <h2>원본 미리 봉인 (해시 기록)</h2>
+        <p class="muted" style="margin:0 0 14px;">
+          사진을 확보한 직후 올려 디지털 지문(SHA-256)과 시각을 저장해 두면, 나중에 <strong>“어느 쪽이 진짜 원본인가”</strong> 다툼이 생겼을 때 기준 근거로 쓸 수 있습니다.
         </p>
-        <div class="grid-2">
-          <div class="upload-box">
-            <label for="sealFile">봉인할 원본 사진 선택</label>
-            <input type="file" id="sealFile" accept="image/*" />
-          </div>
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <input type="text" id="sealMemo" placeholder="설명 (예: 사고 현장 최초 촬영본)" />
-            <button class="btn" onclick="createSeal()">현재 시각으로 해시 봉인 기록 저장</button>
+        <div class="upload-grid">
+          <label class="drop-zone" id="sealZone" for="sealFile" role="button" tabindex="0" style="min-height:140px; padding:18px;">
+            <span class="drop-title" id="sealZoneLabel">봉인할 원본 사진 선택</span>
+            <span class="drop-hint">클릭해 파일·사진첩 선택 또는 끌어다 놓기</span>
+            <span class="drop-zone-btn">파일 / 사진첩 선택</span>
+          </label>
+          <input type="file" id="sealFile" class="hidden-file-input" accept="image/*" />
+          <div style="display:flex; flex-direction:column; justify-content:center; gap:10px;">
+            <input type="text" id="sealMemo" placeholder="설명 (예: 현장 최초 촬영본)" />
+            <button class="btn" onclick="createSeal()">현재 시각으로 해시 봉인 저장</button>
           </div>
         </div>
       </div>
 
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h2 style="margin:0;">저장된 봉인 기록 (브라우저 로컬 저장)</h2>
+          <h2 style="margin:0;">저장된 봉인 기록</h2>
           <div style="display:flex; gap:6px;">
             <button class="btn btn-outline btn-sm" onclick="exportSealsCsv()">CSV 내보내기</button>
             <button class="btn btn-outline btn-sm" onclick="clearSeals()">전체 삭제</button>
@@ -515,13 +645,7 @@
         <div style="overflow-x:auto;">
           <table>
             <thead>
-              <tr>
-                <th>봉인 시각</th>
-                <th>파일명</th>
-                <th>용량</th>
-                <th>설명</th>
-                <th>SHA-256 지문 (앞 20자)</th>
-              </tr>
+              <tr><th>봉인 시각</th><th>파일명</th><th>용량</th><th>설명</th><th>SHA-256 (앞 20자)</th></tr>
             </thead>
             <tbody id="sealTableBody">
               <tr><td colspan="5" class="muted" style="text-align:center;">아직 저장된 봉인 기록이 없습니다.</td></tr>
@@ -531,62 +655,39 @@
       </div>
     </section>
 
-    <!-- ========== 탭 3: 실증 연구 결과 ========== -->
+    <!-- ========== 탭 3: 실험 결과 (15명) ========== -->
     <section id="tab-research" class="tab-panel">
       <div class="card">
-        <h2>Track B 실증 연구 결과 (실제 응답 15명 · 총 60건)</h2>
-        <p class="muted" style="margin:0 0 12px;">
-          블랙박스 AI 의심 확률만 제시한 <b>A그룹(n=10, 40건)</b>과 Diff 히트맵을 함께 제시한 <b>B그룹(n=5, 20건)</b>을 비교한 탐색적 파일럿 실험 결과입니다.
+        <h2>실증 실험 결과 (실제 참가자 15명 · 총 60건)</h2>
+        <p class="muted" style="margin:0 0 14px;">
+          AI 의심률 숫자만 본 <strong>A그룹(10명, 40건)</strong>과 Diff 히트맵을 본 <strong>B그룹(5명, 20건)</strong>을 비교한 소규모 파일럿 연구 결과입니다.
         </p>
-
-        <div class="grid-4">
-          <div class="kpi">
-            <div class="val">77.5% vs 80.0%</div>
-            <div class="lbl">전체 정답률 (A vs B)</div>
-          </div>
-          <div class="kpi">
-            <div class="val" style="color:#15803d;">50% → 80%</div>
-            <div class="lbl">영수증 미세 위조 탐지 (+30%p)</div>
-          </div>
-          <div class="kpi">
-            <div class="val" style="color:#2563eb;">75% → 90%</div>
-            <div class="lbl">전체 AI 위조 탐지율(민감도)</div>
-          </div>
-          <div class="kpi">
-            <div class="val" style="color:#b45309;">4.11 → 3.00</div>
-            <div class="lbl">오답 시 평균 확신도(과신 완화)</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>문항별 정답률 및 확신도 보정 비교</h2>
-        <div style="display:grid; gap:12px;">
-          <div>
-            <div style="font-size:12.5px; font-weight:700;">사례 2: 영화관 영수증 (AI 미세 위조) — A 50% vs B 80%</div>
-            <div class="muted">A그룹 (블랙박스 79%)</div>
-            <div class="bar-wrap"><div class="bar-fill" style="width:50%; background:#475569;"></div></div>
-            <div class="muted" style="margin-top:4px;">B그룹 (XAI Diff 히트맵)</div>
-            <div class="bar-wrap"><div class="bar-fill" style="width:80%; background:#2563eb;"></div></div>
-          </div>
-          <div>
-            <div style="font-size:12.5px; font-weight:700;">오답일 때 평균 확신도 (낮을수록 건강한 불확실성 인지)</div>
-            <div class="muted">A그룹: 4.11점 / 5점 (정답 4.45점과 0.34점 차이 — 과신 경향)</div>
-            <div class="bar-wrap"><div class="bar-fill" style="width:82.2%; background:#475569;"></div></div>
-            <div class="muted" style="margin-top:4px;">B그룹: 3.00점 / 5점 (정답 4.50점과 1.50점 차이)</div>
-            <div class="bar-wrap"><div class="bar-fill" style="width:60%; background:#2563eb;"></div></div>
-          </div>
+        <div class="mini-kpi-row" style="grid-template-columns: repeat(4, 1fr);">
+          <div class="kpi"><div class="val">80.0%</div><div class="lbl">B그룹 전체 정답률<br>(A그룹 77.5%)</div></div>
+          <div class="kpi"><div class="val">90.0%</div><div class="lbl">B그룹 위조 탐지율<br>(A그룹 75.0%)</div></div>
+          <div class="kpi"><div class="val" style="color:var(--gold);">+30%p</div><div class="lbl">사례 2 영수증 위조<br>(B 80% vs A 50%)</div></div>
+          <div class="kpi"><div class="val">30%</div><div class="lbl">B그룹 압축 오탐률<br>(보완 과제)</div></div>
         </div>
 
-        <div class="guide-box" style="margin-top:14px;">
-          <b>연구 한계 및 v2.0 앱 반영 사항</b><br />
-          • 단순 무작위 배정(A 10명 : B 5명)의 소표본 파일럿 연구로, 통계적 일반화를 위해 후속 대규모 검증이 필요합니다.<br />
-          • 카톡 압축 사진(사례 1·3)에서 B그룹 오탐률(30%)이 관찰되어, v2.0 앱에는 <b>'단순 압축 시 윤곽선이 옅게 붉어질 수 있음'</b> 해석 가이드와 <b>강한 변화 비율(Δ≥50)</b> 지표를 추가했습니다.
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>비교 항목</th><th class="num">A그룹 (숫자만)</th><th class="num">B그룹 (히트맵)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>전체 정답률</td><td class="num">77.5%</td><td class="num"><strong>80.0%</strong></td></tr>
+              <tr><td>AI 위조 탐지율 (놓치지 않음)</td><td class="num">75.0%</td><td class="num"><strong>90.0%</strong></td></tr>
+              <tr><td>카톡 압축 정답률 (단순 압축 구분)</td><td class="num"><strong>80.0%</strong></td><td class="num">70.0%</td></tr>
+              <tr><td>사례 1: 가족사진 (압축)</td><td class="num">90.0%</td><td class="num">60.0%</td></tr>
+              <tr><td>사례 2: 영화관 영수증 (위조)</td><td class="num">50.0%</td><td class="num"><strong>80.0%</strong></td></tr>
+              <tr><td>사례 3: 수학 문제집 (압축)</td><td class="num">70.0%</td><td class="num"><strong>80.0%</strong></td></tr>
+              <tr><td>사례 4: 칠판·시계 (위조)</td><td class="num">100.0%</td><td class="num">100.0%</td></tr>
+              <tr><td>맞혔을 때 확신도 (5점 만점)</td><td class="num">4.45점</td><td class="num">4.50점</td></tr>
+              <tr><td>틀렸을 때 확신도 (낮을수록 건강)</td><td class="num">4.11점 (틀려도 자신)</td><td class="num"><strong>3.00점 (애매함 인지)</strong></td></tr>
+            </tbody>
+          </table>
         </div>
-
-        <div style="margin-top:12px;">
-          <a href="./quiz.html" class="btn btn-outline btn-sm" style="text-decoration:none;">Track B 블라인드 테스트 페이지 열기 →</a>
-        </div>
+        <p class="muted" style="margin:10px 0 0;">※ 참가자 15명 대상의 탐색적 파일럿 연구로, 통계적 일반화가 아닌 경향성 확인 자료입니다.</p>
       </div>
     </section>
   </div>
@@ -628,50 +729,78 @@
       });
     }
 
-    document.getElementById('origInput').addEventListener('change', async (e) => {
-      const f = e.target.files[0];
+    function updateDropZonePreview(zoneId, url, filename, stepLabel) {
+      const zone = document.getElementById(zoneId);
+      zone.classList.add('loaded');
+      zone.innerHTML = `<span class="drop-step" style="margin-bottom:2px;">${stepLabel} (클릭해 교체)</span><img class="drop-preview" src="${url}" alt="미리보기" /><span class="drop-filename">${filename}</span>`;
+    }
+
+    async function handleOrigFile(f) {
       if (!f) return;
       state.origFile = f;
       state.origHash = await sha256File(f);
       const { img, url } = await loadImageFromFile(f);
       state.origImg = img;
+      updateDropZonePreview('origZone', url, f.name, 'STEP 1 · 원본');
       document.getElementById('origHash').textContent = 'SHA-256: ' + state.origHash;
       document.getElementById('origMeta').textContent = `${f.name} · ${formatBytes(f.size)} · ${img.naturalWidth}×${img.naturalHeight}px · ${f.type || 'image'}`;
       document.getElementById('origStage').innerHTML = `<img src="${url}" alt="원본" />`;
       evaluateAll();
-    });
+    }
 
-    document.getElementById('targInput').addEventListener('change', async (e) => {
-      const f = e.target.files[0];
+    async function handleTargFile(f) {
       if (!f) return;
       state.targFile = f;
       state.targHash = await sha256File(f);
       const { img, url } = await loadImageFromFile(f);
       state.targImg = img;
+      updateDropZonePreview('targZone', url, f.name, 'STEP 2 · 검증본');
       document.getElementById('targHash').textContent = 'SHA-256: ' + state.targHash;
       document.getElementById('targMeta').textContent = `${f.name} · ${formatBytes(f.size)} · ${img.naturalWidth}×${img.naturalHeight}px · ${f.type || 'image'}`;
-      document.getElementById('targStage').innerHTML = `<img src="${url}" alt="증거" />`;
+      document.getElementById('targStage').innerHTML = `<img src="${url}" alt="검증할 사진" />`;
       document.getElementById('diffBaseImg').src = url;
-      document.getElementById('diffBaseImg').style.display = 'block';
-      document.getElementById('diffPlaceholder').style.display = 'none';
       runEla();
       evaluateAll();
+    }
+
+    function bindDropZone(zoneId, inputId, onFile) {
+      const zone = document.getElementById(zoneId);
+      const input = document.getElementById(inputId);
+      zone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          input.click();
+        }
+      });
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('dragover');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) onFile(f);
+      });
+      input.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) onFile(f);
+      });
+    }
+
+    bindDropZone('origZone', 'origInput', handleOrigFile);
+    bindDropZone('targZone', 'targInput', handleTargFile);
+    bindDropZone('sealZone', 'sealFile', (f) => {
+      state.sealFileObj = f;
+      document.getElementById('sealZoneLabel').textContent = f.name;
     });
 
     function evaluateAll() {
-      const banner = document.getElementById('hashBanner');
-      if (state.origHash && state.targHash) {
-        if (state.origHash === state.targHash) {
-          banner.className = 'status-banner status-ok';
-          banner.textContent = 'SHA-256 해시 완전 일치 — 두 파일은 1비트도 바뀌지 않은 동일한 원본입니다.';
-        } else {
-          const sizeDiff = (((state.targFile.size - state.origFile.size) / state.origFile.size) * 100).toFixed(1);
-          const resSame = state.origImg.naturalWidth === state.targImg.naturalWidth && state.origImg.naturalHeight === state.targImg.naturalHeight;
-          banner.className = 'status-banner status-warn';
-          banner.textContent = `SHA-256 해시 불일치 — 변경 감지 (용량 변화: ${sizeDiff}% · 해상도 ${resSame ? '동일' : '변경'}). 아래 Diff 히트맵으로 압축 vs. 위조 여부를 확인하세요.`;
-        }
-        drawDiff();
-      }
+      if (!state.origHash || !state.targHash) return;
+      document.getElementById('waitHint').style.display = 'none';
+      document.getElementById('resultsSection').style.display = 'block';
+      drawDiff();
     }
 
     function updateDiffControls() {
@@ -684,7 +813,6 @@
       const thresh = parseInt(document.getElementById('threshSlider').value, 10);
       const alpha = Math.round((parseInt(document.getElementById('alphaSlider').value, 10) / 100) * 255);
       const outCanvas = document.getElementById('diffCanvas');
-      outCanvas.style.display = 'block';
 
       const maxDim = 760;
       let w = state.targImg.naturalWidth, h = state.targImg.naturalHeight;
@@ -735,15 +863,32 @@
       document.getElementById('kpiStrong').textContent = strongPct.toFixed(2) + '%';
       document.getElementById('kpiConc').textContent = conc.toFixed(1) + 'x';
 
+      const banner = document.getElementById('statusBanner');
+      const title = document.getElementById('statusTitle');
+      const desc = document.getElementById('statusDesc');
       const guide = document.getElementById('guideBox');
+      const sizeDiff = (((state.targFile.size - state.origFile.size) / state.origFile.size) * 100).toFixed(1);
+
       if (state.origHash === state.targHash) {
-        guide.innerHTML = `<b>1차 가이드 (무결성 일치):</b> 원본과 완전히 동일한 파일입니다. 추가 조작 흔적이 없습니다.`;
+        banner.className = 'status-banner status-ok';
+        title.textContent = '초록 · 원본과 완전히 동일한 파일';
+        desc.textContent = 'SHA-256 해시값이 100% 일치합니다. 전송·편집 흔적이 없습니다.';
+        guide.innerHTML = '<strong>한 줄 해석:</strong> 추가 조작 흔적이 없는 동일 파일입니다.';
       } else if (strongPct < 0.3 && areaPct < 2.5) {
-        guide.innerHTML = `<b>1차 가이드 (단순 압축/미세 변화 가능성 높음):</b> 강한 변화(Δ≥50)가 <b>${strongPct.toFixed(2)}%</b>로 낮습니다. 다만 날짜·숫자 한 글자만 바뀌어도 비율은 작을 수 있으니 <b>글자·시계·인물 부위</b>에 붉은 점이 모여 있는지 직접 확인하세요.`;
+        banner.className = 'status-banner status-warn';
+        title.textContent = '노랑 · 단순 압축·미세 변화 가능성';
+        desc.textContent = `해시는 다르지만 강한 변화(Δ≥50)가 ${strongPct.toFixed(2)}%로 낮습니다. (용량 변화 ${sizeDiff}%)`;
+        guide.innerHTML = `<strong>한 줄 해석:</strong> 카톡 전송 같은 단순 압축일 가능성이 높습니다. 다만 날짜·숫자 한 글자만 바뀌어도 비율은 작을 수 있으니 <strong>글자·시계 부위</strong>에 붉은 점이 모여 있는지 확인하세요.`;
       } else if (strongPct >= 0.3 && conc >= 12) {
-        guide.innerHTML = `<b>1차 가이드 (특정 영역 위변조 의심):</b> 강한 변화(Δ≥50)가 <b>${strongPct.toFixed(2)}%</b>, 집중도 <b>${conc.toFixed(1)}x</b>로 국소 부위가 뚜렷하게 달라졌습니다. 붉게 표시된 영역이 의미 있는 내용 변경인지 원본과 나란히 대조하세요.`;
+        banner.className = 'status-banner status-bad';
+        title.textContent = '빨강 · 특정 위치가 강하게 바뀜 (정밀 확인 필요)';
+        desc.textContent = `강한 변화(Δ≥50) ${strongPct.toFixed(2)}%, 국소 집중도 ${conc.toFixed(1)}x가 감지되었습니다. (용량 변화 ${sizeDiff}%)`;
+        guide.innerHTML = `<strong>한 줄 해석:</strong> 오른쪽 히트맵의 <strong>붉게 칠해진 위치</strong>가 원본과 뚜렷하게 다릅니다. 핵심 정보(숫자·시계·인물)가 바뀌었는지 나란히 비교하세요.`;
       } else {
-        guide.innerHTML = `<b>1차 가이드 (전반적 재저장/화질 저하 혼재):</b> 변화가 화면 전체에 넓게 분포되어 있습니다(면적 <b>${areaPct.toFixed(2)}%</b>). 메신저 재압축 또는 전체 리렌더링 가능성이 있으므로 핵심 정보 부위를 확대해 확인하고 제3의 교차 증거를 대조하세요.`;
+        banner.className = 'status-banner status-warn';
+        title.textContent = '노랑 · 전체적인 화질 변화·재저장 감지';
+        desc.textContent = `변화가 화면 전체에 넓게 퍼져 있습니다. (면적 ${areaPct.toFixed(2)}%, 용량 변화 ${sizeDiff}%)`;
+        guide.innerHTML = '<strong>한 줄 해석:</strong> 메신저 재압축 또는 전체 재저장 가능성이 있습니다. 핵심 정보 부위를 확대해 확인하고 제3의 보강증거와 대조하세요.';
       }
     }
 
@@ -774,8 +919,6 @@
 
         const outC = document.getElementById('elaCanvas');
         outC.width = w; outC.height = h;
-        outC.style.display = 'block';
-        document.getElementById('elaPlaceholder').style.display = 'none';
         const outCtx = outC.getContext('2d');
         const outImg = outCtx.createImageData(w, h);
         const out = outImg.data;
@@ -784,10 +927,7 @@
         const total = w * h;
         for (let i = 0; i < total; i++) {
           const idx = i * 4;
-          const dr = Math.abs(d1[idx]-d2[idx]);
-          const dg = Math.abs(d1[idx+1]-d2[idx+1]);
-          const db = Math.abs(d1[idx+2]-d2[idx+2]);
-          const avg = (dr + dg + db) / 3;
+          const avg = (Math.abs(d1[idx]-d2[idx]) + Math.abs(d1[idx+1]-d2[idx+1]) + Math.abs(d1[idx+2]-d2[idx+2])) / 3;
           sum += avg;
           if (avg > maxD) maxD = avg;
           const amp = Math.min(255, Math.round(avg * 14));
@@ -813,11 +953,8 @@
       window.print();
     }
 
-    function resetVerify() {
-      location.reload();
-    }
+    function resetVerify() { location.reload(); }
 
-    // ===== 사전 증거 봉인 =====
     function renderSeals() {
       const body = document.getElementById('sealTableBody');
       if (!state.seals.length) {
@@ -830,23 +967,22 @@
           <td>${s.name}</td>
           <td>${s.size}</td>
           <td>${s.memo || '-'}</td>
-          <td style="font-family:monospace; font-size:11px;">${s.hash.slice(0,20)}...</td>
+          <td style="font-family:monospace; font-size:11.5px;">${s.hash.slice(0,20)}...</td>
         </tr>
       `).join('');
     }
 
     async function createSeal() {
-      const f = document.getElementById('sealFile').files[0];
+      const f = state.sealFileObj || document.getElementById('sealFile').files[0];
       if (!f) { alert('봉인할 원본 사진을 먼저 선택해 주세요.'); return; }
       const hash = await sha256File(f);
-      const rec = {
+      state.seals.unshift({
         time: new Date().toLocaleString('ko-KR'),
         name: f.name,
         size: formatBytes(f.size),
         memo: document.getElementById('sealMemo').value.trim(),
         hash
-      };
-      state.seals.unshift(rec);
+      });
       localStorage.setItem('xai_seals_v1', JSON.stringify(state.seals));
       document.getElementById('sealMemo').value = '';
       renderSeals();
